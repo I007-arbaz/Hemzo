@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f7f3ec;
+  --color-paper-2: #efe8dc;
+  --color-ink: #1d2a44;
+  --color-ink-soft: #4a5672;
+  --color-muted: #7b8297;
+  --color-line: #e2d9c9;
+  --color-marigold: #e08a1e;
+  --color-marigold-dark: #b86c0e;
+  --color-thread: #b4412f;
+  --color-leaf: #2f7a55;
+  --font-sans: "Hind", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-display: "Fraunces", Georgia, serif;
+  --radius-card: 14px;
+}
+
+html, body { background: var(--color-paper); color: var(--color-ink); }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* Tape-measure stripe used as a brand accent */
+.tape {
+  background-image: repeating-linear-gradient(90deg, #f2c94c 0 18px, #e9b93a 18px 19px, #f2c94c 19px 20px);
+}
+
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.4; }
+
+:focus-visible { outline: 2px solid var(--color-marigold); outline-offset: 2px; }
