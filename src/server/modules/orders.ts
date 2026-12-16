@@ -6,6 +6,7 @@ import { h, badRequest, conflict, notFound } from "../lib/http";
 import { me, requireRole, type AuthUser } from "../lib/auth";
 import { garment, validateMeasurements, type Measurements } from "../lib/catalog";
 import { orderCode } from "../lib/ids";
+import { imageUrl } from "../lib/imageUrl";
 import { notify } from "../lib/notify";
 import { checkMessage } from "../lib/chatFilter";
 import { phoneSchema } from "./auth";
@@ -78,7 +79,7 @@ async function serialize(o: Order, viewer: AuthUser) {
 const createSchema = quoteInputSchema.omit({ fulfilment: true }).extend({
   customer: z.object({ name: z.string().trim().min(1).max(80), phone: phoneSchema }),
   notes: z.string().max(1000).optional(),
-  photos: z.array(z.string().url()).max(5).default([]),
+  photos: z.array(imageUrl).max(5).default([]),
   /** YYYY-MM-DD. Defaults to today + the garment's turnaround (halved for rush). */
   dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   /** The customer already paid the tailor (cash/UPI). */
@@ -190,7 +191,7 @@ ordersRouter.post("/:id/cancel", requireRole("customer", "tailor"), act((o, u, b
 }));
 
 ordersRouter.post("/:id/fabric-received", requireRole("tailor"), act((o, u, b) => {
-  const body = z.object({ photoUrl: z.string().url(), lengthCm: z.number().positive().max(2000), tooShort: z.boolean().default(false) }).parse(b);
+  const body = z.object({ photoUrl: imageUrl, lengthCm: z.number().positive().max(2000), tooShort: z.boolean().default(false) }).parse(b);
   return transition(o.id, "fabric_received", u, {
     patch: { fabricPhotoUrl: body.photoUrl, fabricLengthCm: body.lengthCm, fabricShortFlag: body.tooShort },
     note: `${body.lengthCm} cm received${body.tooShort ? " — flagged too short" : ""}`,

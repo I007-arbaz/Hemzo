@@ -5,14 +5,21 @@
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
-    "start": "next start -p 3000",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env.local src/server/db/migrate.ts",
     "db:seed": "tsx --env-file=.env.local src/server/db/seed.ts",
+    "deploy:migrate": "tsx src/server/db/migrate.ts",
+    "deploy:setup": "tsx src/server/db/setup-production.ts",
+    "deploy:prepare": "bun run deploy:migrate && bun run deploy:setup",
     "test:e2e": "tsx --env-file=.env.local scripts/e2e.ts"
   },
+  "engines": {
+    "node": ">=22"
+  },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1191.0",
     "@fontsource/fraunces": "^5.3.0",
     "@fontsource/hind": "^5.3.0",
     "@tanstack/react-query": "^5.108.7",
@@ -22,6 +29,7 @@
     "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "tsx": "^4.23.15",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -33,7 +41,6 @@
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.15",
     "typescript": "^5"
   },
   "packageManager": "bun@1.4.4",

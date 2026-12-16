@@ -11,7 +11,7 @@ import { messaging } from "../providers/messaging";
 
 export const authRouter = new Router();
 
-export const phoneSchema = z.string().transform((s) => s.replace(/[\s-]/g, "").replace(/^\+?91/, "")).pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"));
+export const phoneSchema = z.string().transform((s) => s.replace(/[\s-]/g, "").replace(/^\+?91(?=\d{10}$)/, "")).pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a valid 10-digit Indian mobile number"));
 
 authRouter.post("/otp/request", h(async (req) => {
   const { phone } = z.object({ phone: phoneSchema }).parse(req.body);

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db, schema } from "../db/index";
 import { h, badRequest, notFound } from "../lib/http";
 import { me } from "../lib/auth";
+import { imageUrl } from "../lib/imageUrl";
 import { ADDON_CODES, ALTERATION_CODES, GARMENT_CODES, MEASUREMENT_FIELDS, validateMeasurements, type Measurements } from "../lib/catalog";
 import { phoneSchema } from "./auth";
 import { quoteFor, quoteInputSchema } from "./browse";
@@ -12,7 +13,6 @@ import { quoteFor, quoteInputSchema } from "./browse";
 export const tailorRouter = new Router();
 
 const paise = z.number().int().min(0).max(10_000_000);
-const url = z.string().url();
 
 tailorRouter.get("/profile", h(async (req) => {
   const id = me(req).id;
@@ -33,8 +33,8 @@ const profileSchema = z.object({
   upiId: z.string().trim().max(80).optional().nullable(),
   bankAccount: z.string().trim().max(30).optional().nullable(),
   bankIfsc: z.string().trim().max(15).optional().nullable(),
-  shopPhotoUrl: url.optional().nullable(),
-  portfolio: z.array(url).max(10),
+  shopPhotoUrl: imageUrl.optional().nullable(),
+  portfolio: z.array(imageUrl).max(10),
   workingDays: z.array(z.number().int().min(0).max(6)),
   dailyOrderLimit: z.number().int().min(1).max(100),
   accepting: z.boolean().optional(),
@@ -126,7 +126,7 @@ tailorRouter.put("/pricing", h(async (req) => {
 // ---------- Fabric catalog ----------
 const fabricSchema = z.object({
   name: z.string().trim().min(1).max(80),
-  photoUrl: url.optional().nullable(),
+  photoUrl: imageUrl.optional().nullable(),
   pricePerMeterPaise: paise,
   inStock: z.boolean().default(true),
   metersPerGarment: z.partialRecord(z.enum(GARMENT_CODES), z.number().positive().max(10)),

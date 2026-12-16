@@ -45,7 +45,7 @@ export default function NewTailorOrder() {
   const [error, setError] = useState<string | null>(null);
 
   // Returning customer: fill in their name and last measurements (only into empty fields).
-  const cleanPhone = phone.replace(/[\s-]/g, "").replace(/^\+?91/, "");
+  const cleanPhone = phone.replace(/[\s-]/g, "").replace(/^\+?91(?=\d{10}$)/, "");
   const lookup = useApi<{ customer: { name: string | null; measurements: Record<string, number> | null } | null }>(
     PHONE_RE.test(cleanPhone) ? `/tailor/customers/${cleanPhone}` : null,
   );

@@ -17,7 +17,7 @@ them to the code in `src/server`.
 
 ## Getting started
 
-You need [Bun](https://bun.sh), Node.js 20.9 or newer, and PostgreSQL 16 (or Docker to run it).
+You need [Bun](https://bun.sh), Node.js 22 or newer, and PostgreSQL 16 (or Docker to run it).
 
 **1. Clone and install**
 
@@ -79,7 +79,12 @@ Any other valid Indian mobile number signs up as a new customer or tailor.
 | `PAYMENT_PROVIDER` | `mock` | `mock` or `phonepe` (PhonePe is not implemented yet) |
 | `PLATFORM_FEE_PERCENT` | `10` | Platform fee. Not charged on orders paid directly to the tailor |
 | `RUN_JOBS` | `true` | Runs background jobs inside the server process |
-| `UPLOAD_DIR` | `uploads` | Folder for uploaded images |
+| `UPLOAD_DIR` | `uploads` | Folder for uploaded images when no bucket is set |
+| `S3_BUCKET` | none | Stores uploaded images in this S3-compatible bucket instead of on disk |
+| `S3_REGION` | `auto` | Bucket region |
+| `S3_ENDPOINT` | AWS S3 | Bucket endpoint. Leave unset on AWS |
+| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | AWS default credentials | Bucket keys |
+| `S3_FORCE_PATH_STYLE` | `false` | Set to `true` only if your provider needs path-style addresses |
 
 ## Scripts
 
@@ -92,6 +97,9 @@ Any other valid Indian mobile number signs up as a new customer or tailor.
 | `bun run db:generate` | Create a migration after editing `src/server/db/schema.ts` |
 | `bun run db:migrate` | Apply migrations |
 | `bun run db:seed` | Add locations and demo accounts |
+| `bun run deploy:migrate` | Apply migrations on a server, using its environment variables |
+| `bun run deploy:setup` | First production setup: adds locations and an admin from `ADMIN_PHONE` |
+| `bun run deploy:prepare` | Both of the above. Runs before each Railway deploy |
 | `bun run test:e2e` | Run the end-to-end API checks |
 
 The end-to-end checks need the app running (`bun run dev`) with a seeded database. They create test orders, so don't run
@@ -137,13 +145,41 @@ src/
   server/
     app.ts              Connects the API modules
     db/                 Schema, migration runner and seed data
-    lib/                Auth, sessions, pricing, garment catalog, chat filter
+    lib/                Auth, sessions, pricing, garment catalog, chat filter, file storage
     modules/            API routes and order logic
     providers/          Payment, payout and messaging integrations
     jobs/               Background job scheduler
 drizzle/                SQL migrations
 scripts/e2e.ts          End-to-end API checks
 ```
+
+## Deploying to Railway
+
+1. Create a Railway project from this GitHub repo. Add a **Postgres** database and a **Storage Bucket**.
+2. Add these variables to the app service. Replace `Postgres` and `Bucket` if yours have different names.
+
+   ```bash
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   JWT_SECRET=<a long random string, e.g. from: openssl rand -hex 32>
+   APP_URL=https://<your public domain>
+   PORT=3000
+   ADMIN_PHONE=<your 10-digit mobile number>
+   S3_BUCKET=${{Bucket.BUCKET}}
+   S3_REGION=${{Bucket.REGION}}
+   S3_ENDPOINT=${{Bucket.ENDPOINT}}
+   S3_ACCESS_KEY_ID=${{Bucket.ACCESS_KEY_ID}}
+   S3_SECRET_ACCESS_KEY=${{Bucket.SECRET_ACCESS_KEY}}
+   ```
+
+3. In the service settings, set:
+   - **Build command:** `bun run build`
+   - **Pre-deploy command:** `bun run deploy:prepare`
+   - **Start command:** `bun run start`
+   - **Healthcheck path:** `/api/health`
+4. Under **Networking**, generate a domain on port 3000. Make sure `APP_URL` matches it exactly, then deploy.
+
+Don't set `OTP_DEV_CODE`, and never run `db:seed` on a live database: it creates public demo accounts, including an admin.
+Until an SMS provider is connected, sign-in codes appear only in the service logs.
 
 ## Before going live
 
@@ -154,7 +190,6 @@ These parts are development stand-ins and need real services:
 | SMS and OTP delivery | Printed to the server console | `src/server/providers/messaging.ts` |
 | Online payments | Mock provider, not used by the current order flow | `src/server/providers/payment.ts` |
 | Tailor payouts | Logged only | `src/server/providers/payout.ts` |
-| Image uploads | Saved to local disk | `src/server/modules/uploads.ts` |
 
 Background jobs run every 5 minutes inside the server process. On serverless hosting, set `RUN_JOBS=false` and have a
 scheduled task call `POST /api/admin/jobs/run` as an admin instead.
