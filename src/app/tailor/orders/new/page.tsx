@@ -12,12 +12,32 @@ import { BodyGuide } from "@/components/BodyGuide";
 import { ImageUpload } from "@/components/ImageUpload";
 import { PriceBreakdown } from "@/components/PriceBreakdown";
 import { useApp } from "@/components/providers";
-import { Alert, Badge, Button, Card, Choice, Field, Input, PageHeader, Spinner, Textarea, Toggle, cx } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Choice,
+  Field,
+  Input,
+  PageHeader,
+  Spinner,
+  Textarea,
+  Toggle,
+  cx,
+} from "@/components/ui";
 
 type Pricing = {
   prices: { garment: string; basePricePaise: number; active: boolean }[];
   addons: { code: string; pricePaise: number }[];
-  fabrics: { id: number; name: string; photoUrl: string | null; pricePerMeterPaise: number; inStock: boolean; metersPerGarment: Record<string, number> }[];
+  fabrics: {
+    id: number;
+    name: string;
+    photoUrl: string | null;
+    pricePerMeterPaise: number;
+    inStock: boolean;
+    metersPerGarment: Record<string, number>;
+  }[];
 };
 
 const PHONE_RE = /^[6-9]\d{9}$/;
@@ -35,7 +55,9 @@ export default function NewTailorOrder() {
   const [addons, setAddons] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
   const [activeNo, setActiveNo] = useState<number | null>(null);
-  const [fabricSource, setFabricSource] = useState<"customer" | "tailor">("customer");
+  const [fabricSource, setFabricSource] = useState<"customer" | "tailor">(
+    "customer",
+  );
   const [fabricId, setFabricId] = useState<number | null>(null);
   const [dueDate, setDueDate] = useState("");
   const [paid, setPaid] = useState(false);
@@ -45,55 +67,111 @@ export default function NewTailorOrder() {
   const [error, setError] = useState<string | null>(null);
 
   // Returning customer: fill in their name and last measurements (only into empty fields).
-  const cleanPhone = phone.replace(/[\s-]/g, "").replace(/^\+?91(?=\d{10}$)/, "");
-  const lookup = useApi<{ customer: { name: string | null; measurements: Record<string, number> | null } | null }>(
-    PHONE_RE.test(cleanPhone) ? `/tailor/customers/${cleanPhone}` : null,
-  );
+  const cleanPhone = phone
+    .replace(/[\s-]/g, "")
+    .replace(/^\+?91(?=\d{10}$)/, "");
+  const lookup = useApi<{
+    customer: {
+      name: string | null;
+      measurements: Record<string, number> | null;
+    } | null;
+  }>(PHONE_RE.test(cleanPhone) ? `/tailor/customers/${cleanPhone}` : null);
   const known = lookup.data?.customer;
   useEffect(() => {
     if (!known) return;
     if (known.name) setName((n) => n || known.name!);
     if (known.measurements) {
-      setValues((v) => ({ ...Object.fromEntries(Object.entries(known.measurements!).map(([k, x]) => [k, String(x)])), ...Object.fromEntries(Object.entries(v).filter(([, x]) => x !== "")) }));
+      setValues((v) => ({
+        ...Object.fromEntries(
+          Object.entries(known.measurements!).map(([k, x]) => [k, String(x)]),
+        ),
+        ...Object.fromEntries(Object.entries(v).filter(([, x]) => x !== "")),
+      }));
     }
   }, [known]);
 
-  const offered = pricing.data?.prices.filter((p) => p.active).map((p) => p.garment) ?? [];
+  const offered =
+    pricing.data?.prices.filter((p) => p.active).map((p) => p.garment) ?? [];
   const garment = meta?.garments.find((g) => g.code === garmentCode);
-  const fields = useMemo(() => (meta?.measurementFields ?? []).filter((f) => garment?.needs.includes(f.key)), [meta, garment]);
-  const fabrics = pricing.data?.fabrics.filter((f) => garmentCode && f.metersPerGarment[garmentCode]) ?? [];
+  const fields = useMemo(
+    () =>
+      (meta?.measurementFields ?? []).filter((f) =>
+        garment?.needs.includes(f.key),
+      ),
+    [meta, garment],
+  );
+  const fabrics =
+    pricing.data?.fabrics.filter(
+      (f) => garmentCode && f.metersPerGarment[garmentCode],
+    ) ?? [];
   const fieldErr = (key: string) => {
     const f = fields.find((x) => x.key === key);
     const v = values[key];
     if (!f || !v) return null;
     const n = Number(v);
-    return Number.isNaN(n) || n < f.min || n > f.max ? `${f.min}–${f.max} ${t("cm")}` : null;
+    return Number.isNaN(n) || n < f.min || n > f.max
+      ? `${f.min}–${f.max} ${t("cm")}`
+      : null;
   };
   const measurements = useMemo(
-    () => Object.fromEntries(fields.filter((f) => values[f.key] && !Number.isNaN(Number(values[f.key]))).map((f) => [f.key, Number(values[f.key])])),
+    () =>
+      Object.fromEntries(
+        fields
+          .filter((f) => values[f.key] && !Number.isNaN(Number(values[f.key])))
+          .map((f) => [f.key, Number(values[f.key])]),
+      ),
     [fields, values],
   );
-  const measurementsDone = !!garment && fields.every((f) => values[f.key] && !fieldErr(f.key));
+  const measurementsDone =
+    !!garment && fields.every((f) => values[f.key] && !fieldErr(f.key));
 
   const quoteBody = useMemo(
-    () => garmentCode && measurementsDone && (fabricSource === "customer" || fabricId)
-      ? { garment: garmentCode, measurements, addons, fabricSource, fabricId: fabricSource === "tailor" ? fabricId : undefined }
-      : null,
-    [garmentCode, measurementsDone, measurements, addons, fabricSource, fabricId],
+    () =>
+      garmentCode &&
+      measurementsDone &&
+      (fabricSource === "customer" || fabricId)
+        ? {
+            garment: garmentCode,
+            measurements,
+            addons,
+            fabricSource,
+            fabricId: fabricSource === "tailor" ? fabricId : undefined,
+          }
+        : null,
+    [
+      garmentCode,
+      measurementsDone,
+      measurements,
+      addons,
+      fabricSource,
+      fabricId,
+    ],
   );
-  const quote = useApi<{ price: PB; warnings: string[] }>(quoteBody ? "/tailor/quote" : null, { body: quoteBody ?? undefined });
+  const quote = useApi<{ price: PB; warnings: string[] }>(
+    quoteBody ? "/tailor/quote" : null,
+    { body: quoteBody ?? undefined },
+  );
 
-  const canSubmit = PHONE_RE.test(cleanPhone) && name.trim().length > 0 && !!quote.data && !quote.error;
+  const canSubmit =
+    PHONE_RE.test(cleanPhone) &&
+    name.trim().length > 0 &&
+    !!quote.data &&
+    !quote.error;
 
   async function submit() {
     setSaving(true);
     setError(null);
     try {
-      const r = await api<{ order: Order }>("/orders", { body: {
-        customer: { name: name.trim(), phone: cleanPhone },
-        ...quoteBody,
-        notes: notes || undefined, photos, dueDate: dueDate || undefined, paymentReceived: paid,
-      } });
+      const r = await api<{ order: Order }>("/orders", {
+        body: {
+          customer: { name: name.trim(), phone: cleanPhone },
+          ...quoteBody,
+          notes: notes || undefined,
+          photos,
+          dueDate: dueDate || undefined,
+          paymentReceived: paid,
+        },
+      });
       await qc.invalidateQueries({ queryKey: ["/orders"] });
       router.push(`/tailor/orders/${r.order.id}`);
     } catch (e: any) {
@@ -107,10 +185,17 @@ export default function NewTailorOrder() {
 
   return (
     <>
-      <Link href="/tailor" className="text-sm text-muted hover:text-ink">← {t("back")}</Link>
+      <Link href="/tailor" className="text-sm text-muted hover:text-ink">
+        ← {t("back")}
+      </Link>
       <PageHeader title={t("newOrder")} />
       {!offered.length && (
-        <Alert tone="warn" className="mb-6">{t("setPricesFirst")} <Link className="underline" href="/tailor/pricing">{t("priceList")} →</Link></Alert>
+        <Alert tone="warn" className="mb-6">
+          {t("setPricesFirst")}{" "}
+          <Link className="underline" href="/tailor/pricing">
+            {t("priceList")} →
+          </Link>
+        </Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
@@ -119,34 +204,82 @@ export default function NewTailorOrder() {
             <h2 className="font-semibold">{t("customerDetails")}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label={t("customerPhone")}>
-                <Input type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" maxLength={14} />
+                <Input
+                  type="tel"
+                  inputMode="numeric"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="98765 43210"
+                  maxLength={14}
+                />
               </Field>
               <Field label={t("customerFullName")}>
-                <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+                <Input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={80}
+                />
               </Field>
             </div>
-            {known && <p className="text-xs text-muted">✓ {t("returningCustomer")}</p>}
+            {known && (
+              <p className="text-xs text-muted">✓ {t("returningCustomer")}</p>
+            )}
           </Card>
 
           <Card className="space-y-5">
             <div>
               <h2 className="mb-2 font-semibold">{t("chooseGarment")}</h2>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {meta?.garments.filter((g) => offered.includes(g.code)).map((g) => {
-                  const price = pricing.data?.prices.find((p) => p.garment === g.code);
-                  return <Choice key={g.code} selected={garmentCode === g.code} onClick={() => { setGarment(g.code); setFabricId(null); }}
-                    title={L(g)} desc={price ? rupees(price.basePricePaise) : undefined} />;
-                })}
+                {meta?.garments
+                  .filter((g) => offered.includes(g.code))
+                  .map((g) => {
+                    const price = pricing.data?.prices.find(
+                      (p) => p.garment === g.code,
+                    );
+                    return (
+                      <Choice
+                        key={g.code}
+                        selected={garmentCode === g.code}
+                        onClick={() => {
+                          setGarment(g.code);
+                          setFabricId(null);
+                        }}
+                        title={L(g)}
+                        desc={price ? rupees(price.basePricePaise) : undefined}
+                      />
+                    );
+                  })}
               </div>
             </div>
             {!!pricing.data?.addons.length && (
               <div>
-                <h3 className="mb-2 text-sm font-semibold">{t("addons")} <span className="font-normal text-muted">({t("optional")})</span></h3>
+                <h3 className="mb-2 text-sm font-semibold">
+                  {t("addons")}{" "}
+                  <span className="font-normal text-muted">
+                    ({t("optional")})
+                  </span>
+                </h3>
                 <div className="flex flex-wrap gap-2">
                   {pricing.data.addons.map((a) => (
-                    <button key={a.code} type="button" onClick={() => setAddons((x) => x.includes(a.code) ? x.filter((c) => c !== a.code) : [...x, a.code])}
-                      className={cx("rounded-full border px-4 py-1.5 text-sm", addons.includes(a.code) ? "border-ink bg-ink text-paper" : "border-line bg-white")}>
-                      {L(meta?.addons.find((m) => m.code === a.code)) || a.code} · {rupees(a.pricePaise)}
+                    <button
+                      key={a.code}
+                      type="button"
+                      onClick={() =>
+                        setAddons((x) =>
+                          x.includes(a.code)
+                            ? x.filter((c) => c !== a.code)
+                            : [...x, a.code],
+                        )
+                      }
+                      className={cx(
+                        "rounded-full border px-4 py-1.5 text-sm",
+                        addons.includes(a.code)
+                          ? "border-ink bg-ink text-paper"
+                          : "border-line bg-white",
+                      )}
+                    >
+                      {L(meta?.addons.find((m) => m.code === a.code)) || a.code}{" "}
+                      · {rupees(a.pricePaise)}
                     </button>
                   ))}
                 </div>
@@ -159,16 +292,50 @@ export default function NewTailorOrder() {
               <h2 className="mb-4 font-semibold">{t("takeMeasurements")}</h2>
               <div className="grid gap-6 md:grid-cols-[200px_1fr]">
                 <div className="rounded-xl border border-line bg-paper-2/50 p-3">
-                  <BodyGuide active={activeNo} highlight={fields.map((f) => f.no)} className="mx-auto max-w-44" />
-                  {activeField && <p className="mt-2 text-xs text-ink-soft"><b>{activeField.no}. {L(activeField)}</b></p>}
+                  <BodyGuide
+                    active={activeNo}
+                    highlight={fields.map((f) => f.no)}
+                    className="mx-auto max-w-44"
+                  />
+                  {activeField && (
+                    <p className="mt-2 text-xs text-ink-soft">
+                      <b>
+                        {activeField.no}. {L(activeField)}
+                      </b>
+                    </p>
+                  )}
                 </div>
                 <div className="grid content-start gap-x-4 gap-y-3 sm:grid-cols-2">
                   {fields.map((f) => (
-                    <Field key={f.key} error={fieldErr(f.key)} label={<span className="flex items-center gap-2">
-                      <span className={cx("flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white", activeNo === f.no ? "bg-marigold" : "bg-ink")}>{f.no}</span>{L(f)}
-                    </span>}>
-                      <Input type="number" inputMode="decimal" step="0.5" suffix={t("cm")} value={values[f.key] ?? ""} placeholder={`${f.min}–${f.max}`}
-                        onFocus={() => setActiveNo(f.no)} onChange={(e) => setValues((v) => ({ ...v, [f.key]: e.target.value }))} />
+                    <Field
+                      key={f.key}
+                      error={fieldErr(f.key)}
+                      label={
+                        <span className="flex items-center gap-2">
+                          <span
+                            className={cx(
+                              "flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold text-white",
+                              activeNo === f.no ? "bg-marigold" : "bg-ink",
+                            )}
+                          >
+                            {f.no}
+                          </span>
+                          {L(f)}
+                        </span>
+                      }
+                    >
+                      <Input
+                        type="number"
+                        inputMode="decimal"
+                        step="0.5"
+                        suffix={t("cm")}
+                        value={values[f.key] ?? ""}
+                        placeholder={`${f.min}–${f.max}`}
+                        onFocus={() => setActiveNo(f.no)}
+                        onChange={(e) =>
+                          setValues((v) => ({ ...v, [f.key]: e.target.value }))
+                        }
+                      />
                     </Field>
                   ))}
                 </div>
@@ -180,23 +347,61 @@ export default function NewTailorOrder() {
             <Card className="space-y-4">
               <h2 className="font-semibold">{t("fabric")}</h2>
               <div className="grid gap-2 sm:grid-cols-2">
-                <Choice selected={fabricSource === "customer"} onClick={() => setFabricSource("customer")} title={t("fabricCustomer")} />
-                <Choice selected={fabricSource === "tailor"} disabled={!fabrics.length} onClick={() => setFabricSource("tailor")} title={t("fabricTailor")} />
+                <Choice
+                  selected={fabricSource === "customer"}
+                  onClick={() => setFabricSource("customer")}
+                  title={t("fabricCustomer")}
+                />
+                <Choice
+                  selected={fabricSource === "tailor"}
+                  disabled={!fabrics.length}
+                  onClick={() => setFabricSource("tailor")}
+                  title={t("fabricTailor")}
+                />
               </div>
               {fabricSource === "tailor" && (
                 <div className="space-y-2">
                   {fabrics.map((f) => (
-                    <button key={f.id} type="button" disabled={!f.inStock} onClick={() => setFabricId(f.id)}
-                      className={cx("flex w-full items-center gap-3 rounded-xl border-2 p-2 text-left disabled:opacity-40", fabricId === f.id ? "border-ink" : "border-line")}>
+                    <button
+                      key={f.id}
+                      type="button"
+                      disabled={!f.inStock}
+                      onClick={() => setFabricId(f.id)}
+                      className={cx(
+                        "flex w-full items-center gap-3 rounded-xl border-2 p-2 text-left disabled:opacity-40",
+                        fabricId === f.id ? "border-ink" : "border-line",
+                      )}
+                    >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {f.photoUrl && <img src={f.photoUrl} alt="" className="h-10 w-10 rounded-lg object-cover" />}
-                      <span className="flex-1 text-sm"><span className="font-medium">{f.name}</span><br /><span className="text-muted">{rupees(f.pricePerMeterPaise)}{t("perMeter")} · {f.metersPerGarment[garment.code]} m</span></span>
-                      {!f.inStock && <Badge tone="bad">{t("outOfStock")}</Badge>}
+                      {f.photoUrl && (
+                        <img
+                          src={f.photoUrl}
+                          alt=""
+                          className="h-10 w-10 rounded-lg object-cover"
+                        />
+                      )}
+                      <span className="flex-1 text-sm">
+                        <span className="font-medium">{f.name}</span>
+                        <br />
+                        <span className="text-muted">
+                          {rupees(f.pricePerMeterPaise)}
+                          {t("perMeter")} · {f.metersPerGarment[garment.code]} m
+                        </span>
+                      </span>
+                      {!f.inStock && (
+                        <Badge tone="bad">{t("outOfStock")}</Badge>
+                      )}
                     </button>
                   ))}
                 </div>
               )}
-              <Field label={`${t("notesForTailor")} (${t("optional")})`}><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={1000} /></Field>
+              <Field label={`${t("notesForTailor")} (${t("optional")})`}>
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={1000}
+                />
+              </Field>
               <ImageUpload value={photos} onChange={setPhotos} max={5} />
             </Card>
           )}
@@ -206,15 +411,43 @@ export default function NewTailorOrder() {
           <Card className="space-y-4 border-ink/20">
             <h2 className="font-semibold">{t("priceBreakdown")}</h2>
             {quote.error && <Alert tone="error">{quote.error.message}</Alert>}
-            {quote.data ? <PriceBreakdown price={quote.data.price} showFee={false} /> : <p className="text-sm text-muted">{garment ? t("takeMeasurements") : t("chooseGarment")} →</p>}
-            {!!quote.data?.warnings.length && <Alert tone="warn">{quote.data.warnings.join(" · ")}</Alert>}
-            <Field label={`${t("deliveryDate")} (${t("optional")})`} hint={t("deliveryDateHint")}>
-              <Input type="date" value={dueDate} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setDueDate(e.target.value)} />
+            {quote.data ? (
+              <PriceBreakdown price={quote.data.price} showFee={false} />
+            ) : (
+              <p className="text-sm text-muted">
+                {garment ? t("takeMeasurements") : t("chooseGarment")} →
+              </p>
+            )}
+            {!!quote.data?.warnings.length && (
+              <Alert tone="warn">{quote.data.warnings.join(" · ")}</Alert>
+            )}
+            <Field
+              label={`${t("deliveryDate")} (${t("optional")})`}
+              hint={t("deliveryDateHint")}
+            >
+              <Input
+                type="date"
+                value={dueDate}
+                min={new Date().toISOString().slice(0, 10)}
+                onChange={(e) => setDueDate(e.target.value)}
+              />
             </Field>
-            <Toggle checked={paid} onChange={setPaid} label={t("paymentReceivedNow")} />
+            <Toggle
+              checked={paid}
+              onChange={setPaid}
+              label={t("paymentReceivedNow")}
+            />
             <p className="text-xs text-muted">{t("paidToTailor")}</p>
             {error && <Alert tone="error">{error}</Alert>}
-            <Button className="w-full" size="lg" disabled={!canSubmit} loading={saving} onClick={submit}>{t("createOrder")}</Button>
+            <Button
+              className="w-full"
+              size="lg"
+              disabled={!canSubmit}
+              loading={saving}
+              onClick={submit}
+            >
+              {t("createOrder")}
+            </Button>
           </Card>
         </div>
       </div>

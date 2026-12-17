@@ -8,8 +8,7 @@ const en = {
   getStarted: "Get started",
   imTailor: "I'm a tailor",
   how1: "Find a tailor",
-  how1d:
-    "See shops, prices, photos of their work and reviews from customers.",
+  how1d: "See shops, prices, photos of their work and reviews from customers.",
   how2: "Visit the shop",
   how2d:
     "The tailor measures you and adds your order with the price and delivery date.",
@@ -153,7 +152,6 @@ const en = {
   collectionOtpD: "Show this code at the shop when you collect your garment.",
   confirmReceipt: "I received my garment",
   autoConfirmIn: "Auto-confirms in",
-  shopAddress: "Shop address",
   contact: "Contact",
   openMap: "Open in Maps",
   frozenMeasurements: "Submitted measurements (frozen)",
@@ -196,7 +194,7 @@ const en = {
     "Complete your shop profile and price list, then submit for approval.",
   shopName: "Shop name",
   address: "Full shop address",
-  addressPrivate: "Hidden while customers browse. Shown only to customers who have an order with you.",
+  addressPrivate: "Never shown to customers. They only see your area and city.",
   kyc: "KYC",
   kycType: "ID type",
   kycNumber: "ID number",
@@ -290,14 +288,17 @@ const en = {
   markAllRead: "Mark all read",
   // tailor-created orders
   tailorFeed: "Find a tailor",
-  tailorFeedD: "Visit a tailor's shop. They take your measurements and add the order for you.",
-  ordersByTailor: "Your tailor adds your orders. They appear here when you sign in with the same mobile number.",
+  tailorFeedD:
+    "Visit a tailor's shop. They take your measurements and add the order for you.",
+  ordersByTailor:
+    "Your tailor adds your orders. They appear here when you sign in with the same mobile number.",
   notAccepting: "Not taking orders",
   visitShop: "Visit the shop to place an order",
   customerDetails: "Customer",
   customerPhone: "Customer's mobile number",
   customerFullName: "Customer's name",
-  returningCustomer: "Returning customer: name and last measurements filled in.",
+  returningCustomer:
+    "Returning customer: name and last measurements filled in.",
   takeMeasurements: "Measurements",
   deliveryDate: "Delivery date",
   deliveryDateHint: "Leave empty to use your turnaround time.",
@@ -329,8 +330,7 @@ const hi: Record<DictKey, string> = {
   how2d:
     "दर्ज़ी नाप लेकर कीमत और डिलीवरी की तारीख के साथ आपका ऑर्डर जोड़ता है।",
   how3: "ऑर्डर देखें",
-  how3d:
-    "उसी मोबाइल नंबर से साइन इन करें और तैयार होने तक ऑर्डर देखें।",
+  how3d: "उसी मोबाइल नंबर से साइन इन करें और तैयार होने तक ऑर्डर देखें।",
   login: "साइन इन",
   logout: "साइन आउट",
   phone: "मोबाइल नंबर",
@@ -462,7 +462,6 @@ const hi: Record<DictKey, string> = {
   collectionOtpD: "कपड़ा लेते समय दुकान पर यह कोड दिखाएँ।",
   confirmReceipt: "मुझे मेरा कपड़ा मिल गया",
   autoConfirmIn: "अपने आप पुष्टि होगी",
-  shopAddress: "दुकान का पता",
   contact: "संपर्क",
   openMap: "मैप में खोलें",
   frozenMeasurements: "जमा किए गए नाप (तय)",
@@ -503,7 +502,8 @@ const hi: Record<DictKey, string> = {
     "दुकान प्रोफ़ाइल और रेट लिस्ट पूरी करें, फिर स्वीकृति के लिए जमा करें।",
   shopName: "दुकान का नाम",
   address: "दुकान का पूरा पता",
-  addressPrivate: "ब्राउज़ करते समय ग्राहकों को नहीं दिखेगा। सिर्फ़ उन्हें दिखेगा जिनका आपके साथ ऑर्डर है।",
+  addressPrivate:
+    "ग्राहकों को कभी नहीं दिखेगा। उन्हें सिर्फ़ आपका इलाका और शहर दिखेगा।",
   kyc: "KYC",
   kycType: "पहचान पत्र",
   kycNumber: "पहचान संख्या",
@@ -594,7 +594,8 @@ const hi: Record<DictKey, string> = {
   // tailor-created orders
   tailorFeed: "दर्ज़ी खोजें",
   tailorFeedD: "दर्ज़ी की दुकान पर जाएँ। वे नाप लेकर आपका ऑर्डर जोड़ देंगे।",
-  ordersByTailor: "आपके ऑर्डर आपका दर्ज़ी जोड़ता है। उसी मोबाइल नंबर से साइन इन करने पर वे यहाँ दिखेंगे।",
+  ordersByTailor:
+    "आपके ऑर्डर आपका दर्ज़ी जोड़ता है। उसी मोबाइल नंबर से साइन इन करने पर वे यहाँ दिखेंगे।",
   notAccepting: "अभी ऑर्डर नहीं ले रहे",
   visitShop: "ऑर्डर देने के लिए दुकान पर जाएँ",
   customerDetails: "ग्राहक",

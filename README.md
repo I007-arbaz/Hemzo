@@ -127,8 +127,8 @@ Order created → Fabric received → Stitching → Ready → Delivered → Comp
 
 ### Privacy and security
 
-- Browsing shows only a shop's area, district, city and pincode. The full address and phone number appear on the
-  customer's own order.
+- Browsing shows only a shop's area, district, city and pincode. The phone number appears on the customer's own order.
+  The full shop address is never shown to customers.
 - Chat blocks phone numbers, email addresses and mentions of other messaging apps.
 - Sign-in uses a phone OTP. Sessions are kept in httpOnly cookies, and refresh tokens change on every use.
 - State-changing requests from other websites are rejected.

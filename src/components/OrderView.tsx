@@ -57,8 +57,6 @@ export function OrderView({
     }
   }
 
-  const contactShown = !!order.tailor.address;
-
   return (
     <div>
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -170,7 +168,9 @@ export function OrderView({
             <div className="mt-3 flex items-center justify-between border-t border-dashed border-line pt-3 text-sm">
               <span className="text-ink-soft">{t("paymentStatus")}</span>
               <Badge tone={order.paymentReceived ? "good" : "warn"}>
-                {order.paymentReceived ? t("paymentReceived") : t("paymentPending")}
+                {order.paymentReceived
+                  ? t("paymentReceived")
+                  : t("paymentPending")}
               </Badge>
             </div>
             {order.paymentReceived && (
@@ -180,25 +180,20 @@ export function OrderView({
 
           {role === "customer" && (
             <Card>
-              <h2 className="mb-2 font-semibold">{t("shopAddress")}</h2>
-              {contactShown ? (
-                <div className="space-y-1 text-sm">
-                  <p>{order.tailor.address}</p>
-                  <p>
-                    {t("contact")}:{" "}
-                    <a
-                      className="font-medium underline"
-                      href={`tel:${order.tailor.phone}`}
-                    >
-                      {order.tailor.phone}
-                    </a>
-                  </p>
-                </div>
-              ) : (
-                <p className="text-sm text-muted">
+              <h2 className="mb-2 font-semibold">{t("contact")}</h2>
+              <div className="space-y-1 text-sm">
+                <p className="text-muted">
                   {order.tailor.area}, {order.tailor.city}
                 </p>
-              )}
+                {order.tailor.phone && (
+                  <a
+                    className="font-medium underline"
+                    href={`tel:${order.tailor.phone}`}
+                  >
+                    {order.tailor.phone}
+                  </a>
+                )}
+              </div>
             </Card>
           )}
           {role === "tailor" && order.customer.phone && (
@@ -398,7 +393,8 @@ function CustomerActions({
       )}
       {s === "ready" && (
         <p className="font-medium">
-          {statusLabel(order.status, order.statusLabel)} · {order.tailor.shopName}
+          {statusLabel(order.status, order.statusLabel)} ·{" "}
+          {order.tailor.shopName}
         </p>
       )}
       {s === "delivered" && (

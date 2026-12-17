@@ -124,7 +124,8 @@ export type Order = {
     city: string | null;
     ratingAvg: number;
     verified: boolean;
-    address?: string;
+    /** Not sent to customers. */
+    address?: string | null;
     phone?: string;
   };
   customer: { firstName: string; name?: string | null; phone?: string };

@@ -26,7 +26,10 @@ const NO_REFRESH = ["/auth/otp/", "/auth/refresh", "/auth/logout"];
 let refreshing: Promise<boolean> | null = null;
 /** One refresh at a time: concurrent 401s all wait for the same POST /auth/refresh. */
 function refreshSession(): Promise<boolean> {
-  refreshing ??= fetch(API_URL + "/auth/refresh", { method: "POST", credentials: "same-origin" })
+  refreshing ??= fetch(API_URL + "/auth/refresh", {
+    method: "POST",
+    credentials: "same-origin",
+  })
     .then((r) => r.ok)
     .catch(() => false)
     .finally(() => {
@@ -36,9 +39,11 @@ function refreshSession(): Promise<boolean> {
 }
 
 async function send(path: string, init: RequestInit): Promise<Response> {
-  const go = () => fetch(API_URL + path, { ...init, credentials: "same-origin" });
+  const go = () =>
+    fetch(API_URL + path, { ...init, credentials: "same-origin" });
   const res = await go();
-  if (res.status !== 401 || NO_REFRESH.some((p) => path.startsWith(p))) return res;
+  if (res.status !== 401 || NO_REFRESH.some((p) => path.startsWith(p)))
+    return res;
   if (await refreshSession()) return go();
   onUnauthorized?.();
   return res;
