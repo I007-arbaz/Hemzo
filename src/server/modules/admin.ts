@@ -8,6 +8,7 @@ import { notify } from "../lib/notify";
 import { loadOrder, serializeOrder } from "./orders";
 import { autoConfirmDelivered, expireStaleRequests, STATUS_LABEL, transition } from "./orderService";
 import { payoutProvider } from "../providers/payout";
+import { deleteOldOtpCodes } from "../jobs/cleanup";
 
 export const adminRouter = new Router();
 
@@ -192,4 +193,4 @@ adminRouter.get("/reports", h(async () => {
   };
 }));
 
-adminRouter.post("/jobs/run", h(async () => ({ expired: await expireStaleRequests(), autoConfirmed: await autoConfirmDelivered() })));
+adminRouter.post("/jobs/run", h(async () => ({ expired: await expireStaleRequests(), autoConfirmed: await autoConfirmDelivered(), otpDeleted: await deleteOldOtpCodes() })));

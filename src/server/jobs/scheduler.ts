@@ -1,4 +1,5 @@
 import { autoConfirmDelivered, expireStaleRequests } from "../modules/orderService";
+import { deleteOldOtpCodes } from "./cleanup";
 
 const g = globalThis as unknown as { __hemzoJobs?: ReturnType<typeof setInterval> };
 
@@ -9,7 +10,8 @@ export function startJobs() {
     try {
       const expired = await expireStaleRequests();
       const confirmed = await autoConfirmDelivered();
-      if (expired || confirmed) console.log(`[jobs] expired=${expired} autoConfirmed=${confirmed}`);
+      const otpDeleted = await deleteOldOtpCodes();
+      if (expired || confirmed || otpDeleted) console.log(`[jobs] expired=${expired} autoConfirmed=${confirmed} otpDeleted=${otpDeleted}`);
     } catch (e) {
       console.error("[jobs]", e);
     }

@@ -62,7 +62,7 @@ function Overview() {
           {data.ordersByStatus.map((s: any) => <Badge key={s.status} tone={statusTone(s.status)} className="px-3 py-1 text-sm">{statusLabel(s.status)}: {s.n}</Badge>)}
         </div>
       </Card>
-      <Button variant="secondary" size="sm" loading={running} onClick={async () => { setRunning(true); const r = await api<any>("/admin/jobs/run", { method: "POST" }); setRunning(false); alert(`Expired: ${r.expired}, auto-confirmed: ${r.autoConfirmed}`); reload(); }}>
+      <Button variant="secondary" size="sm" loading={running} onClick={async () => { setRunning(true); const r = await api<any>("/admin/jobs/run", { method: "POST" }); setRunning(false); alert(`Expired: ${r.expired}, auto-confirmed: ${r.autoConfirmed}, old OTP codes deleted: ${r.otpDeleted}`); reload(); }}>
         Run expiry / auto-confirm jobs now
       </Button>
     </div>
