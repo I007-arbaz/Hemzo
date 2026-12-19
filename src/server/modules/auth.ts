@@ -21,7 +21,7 @@ authRouter.post("/otp/request", h(async (req) => {
   await db.insert(schema.otpCodes).values({ phone, codeHash: sha256(`${phone}:${code}`), expiresAt: new Date(Date.now() + 5 * 60_000) });
   await messaging.send("sms", phone, `Your Hemzo OTP is ${code}. Valid for 5 minutes.`);
   const [existing] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone)).limit(1);
-  return { ok: true, isNew: !existing, devHint: env.otpDevCode ? `Dev mode: OTP is ${env.otpDevCode}` : undefined };
+  return { ok: true, isNew: !existing, devHint: env.showOtp || env.otpDevCode ? `Your OTP is ${code}` : undefined };
 }));
 
 authRouter.post("/otp/verify", h(async (req) => {
