@@ -179,7 +179,8 @@ scripts/e2e.ts          End-to-end API checks
 4. Under **Networking**, generate a domain on port 3000. Make sure `APP_URL` matches it exactly, then deploy.
 
 Don't set `OTP_DEV_CODE`, and never run `db:seed` on a live database: it creates public demo accounts, including an admin.
-Until an SMS provider is connected, sign-in codes appear only in the service logs.
+Until an SMS provider is connected, sign-in codes are shown on the login screen (`SHOW_OTP`, on by default). Set
+`SHOW_OTP=false` once real SMS is sent: while it's on, anyone who knows a phone number can sign in as that person.
 
 ## Before going live
 
