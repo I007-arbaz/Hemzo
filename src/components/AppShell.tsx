@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { redirect, usePathname, useSearchParams, type ReadonlyURLSearchParams } from "next/navigation";
+import {
+  redirect,
+  usePathname,
+  useSearchParams,
+  type ReadonlyURLSearchParams,
+} from "next/navigation";
 import { useState } from "react";
 import { useApi } from "@/lib/query";
 import type { DictKey } from "@/lib/i18n";
@@ -10,10 +15,7 @@ import { homeFor, useApp } from "./providers";
 import { Logo, Splash, cx } from "./ui";
 
 const NAV: Record<Role, { href: string; key: DictKey }[]> = {
-  customer: [
-    { href: "/customer", key: "myOrders" },
-    { href: "/customer/tailors", key: "tailorFeed" },
-  ],
+  customer: [{ href: "/customer", key: "myOrders" }],
   tailor: [
     { href: "/tailor", key: "dashboard" },
     { href: "/tailor/orders/new", key: "newOrder" },
@@ -26,21 +28,30 @@ const NAV: Record<Role, { href: string; key: DictKey }[]> = {
 
 const AREAS = ["/customer", "/tailor", "/admin"] as const;
 const SIGNED_IN_ONLY = [...AREAS, "/notifications"];
-const within = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
+const within = (path: string, base: string) =>
+  path === base || path.startsWith(`${base}/`);
 
 /**
  * Where the current URL should send this user, or null to stay. All auth routing lives here, in the
  * always-visible shell: pages left behind stay mounted (hidden) under Cache Components, so a redirect
  * rendered inside a page could fire after the user has already moved on.
  */
-function guardRedirect(pathname: string, search: ReadonlyURLSearchParams, user: User | null): string | null {
+function guardRedirect(
+  pathname: string,
+  search: ReadonlyURLSearchParams,
+  user: User | null,
+): string | null {
   if (!user) {
-    return SIGNED_IN_ONLY.some((p) => within(pathname, p)) ? `/login?next=${encodeURIComponent(pathname)}` : null;
+    return SIGNED_IN_ONLY.some((p) => within(pathname, p))
+      ? `/login?next=${encodeURIComponent(pathname)}`
+      : null;
   }
   if (pathname === "/") return homeFor(user.role);
   if (pathname === "/login") {
     const next = search.get("next");
-    return next?.startsWith("/") && !next.startsWith("//") ? next : homeFor(user.role);
+    return next?.startsWith("/") && !next.startsWith("//")
+      ? next
+      : homeFor(user.role);
   }
   const area = AREAS.find((a) => within(pathname, a));
   return area && area !== `/${user.role}` ? homeFor(user.role) : null;
@@ -53,11 +64,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const target = ready ? guardRedirect(pathname, search, user) : null;
   if (target) redirect(target);
   // Same key as the notifications page, so "mark all read" there clears this badge too.
-  const { data: unread = 0 } = useApi<{ read: boolean }[], number>("/notifications", {
-    enabled: !!user,
-    refetchInterval: 30_000,
-    select: (n) => n.filter((x) => !x.read).length,
-  });
+  const { data: unread = 0 } = useApi<{ read: boolean }[], number>(
+    "/notifications",
+    {
+      enabled: !!user,
+      refetchInterval: 30_000,
+      select: (n) => n.filter((x) => !x.read).length,
+    },
+  );
   // The mobile menu is open only on the page where it was opened, so navigating closes it.
   const [menuOpenOn, setMenuOpenOn] = useState<string | null>(null);
   const menuOpen = menuOpenOn === pathname;

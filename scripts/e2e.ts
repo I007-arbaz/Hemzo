@@ -119,23 +119,11 @@ async function main() {
     "out-of-range measurement rejected",
   );
 
-  console.log("Tailor feed");
-  const feed = await call("GET", `/browse/tailors?cityId=${delhi.id}`, cust);
-  check(
-    feed.tailors.length >= 2,
-    `feed lists ${feed.tailors.length} tailors in Delhi`,
-  );
-  const rafiq = feed.tailors.find(
-    (t: any) => t.shopName === "Rafiq Master Tailors",
-  );
-  check(
-    rafiq && rafiq.phone === undefined && rafiq.priceFromPaise > 0,
-    "feed card has a starting price and no phone",
-  );
-  const shop = await call("GET", `/browse/tailors/${rafiq.id}`);
-  check(
-    !("address" in shop.tailor),
-    "shop page hides the full address while browsing",
+  console.log("Customers never see tailors");
+  await expectFail(
+    call("GET", "/browse/tailors", cust),
+    404,
+    "there is no tailor list",
   );
   await expectFail(
     call("POST", "/orders", cust, {
@@ -170,9 +158,14 @@ async function main() {
     cView.totalPaise === 1100_00 && cView.price.platformFeePaise === 0,
     "no platform fee on offline orders",
   );
+  const SHOP = /Rafiq|9000000101|shopName|tailorId/;
   check(
-    cView.tailor.phone && !("address" in cView.tailor),
-    "customer sees the shop's phone but not its full address",
+    cView.tailor === undefined && !SHOP.test(JSON.stringify(cView)),
+    "customer's order says nothing about the tailor",
+  );
+  check(
+    !SHOP.test(JSON.stringify(await call("GET", "/orders", cust))),
+    "customer's order list says nothing about the tailor",
   );
   check(
     (await call("GET", "/orders", cust)).some((x: any) => x.id === o.id),
@@ -252,10 +245,14 @@ async function main() {
     409,
     "tailor gets only one reply",
   );
-  const page = await call("GET", `/browse/tailors/${rafiq.id}`);
   check(
-    page.tailor.ratingCount >= 1 && page.reviews[0].tailorReply,
-    "rating aggregated on tailor page",
+    (await call("GET", `/orders/${o.id}`, cust)).review?.tailorReply === "Thank you!",
+    "customer sees the reply to their review",
+  );
+  check(
+    !SHOP.test(JSON.stringify(await call("GET", `/orders/${o.id}`, cust))) &&
+      !SHOP.test(JSON.stringify(await call("GET", "/notifications", cust))),
+    "finished order and notifications say nothing about the tailor",
   );
 
   console.log("New customer by phone (tailor fabric)");

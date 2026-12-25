@@ -1,7 +1,7 @@
 # Hemzo
 
-A web app that connects customers with local tailors. Customers browse verified tailors by city and district, then
-visit the shop. The tailor takes measurements, adds the order in Hemzo, and both sides follow it until it's ready.
+Hemzo takes customers' measurements and makes their clothes with the help of partner tailors. A tailor adds each order
+in Hemzo, and the customer follows it until it's ready. Customers deal with Hemzo and never see who the tailor is.
 
 Available in English and Hindi.
 
@@ -108,13 +108,12 @@ them against real data. Set `E2E_API_URL` to test a different server.
 ## How it works
 
 1. A **tailor** signs up, fills in their shop profile, KYC, photos and price list, and submits it for review.
-2. An **admin** approves the shop, and it appears in the tailor feed.
-3. A **customer** browses the feed and opens a shop to see its photos, prices and reviews.
-4. At the shop, the **tailor** adds the order using the customer's phone number, garment and measurements. The price
+2. An **admin** approves the shop.
+3. The **tailor** adds the order using the customer's phone number, garment and measurements. The price
    comes from the tailor's own price list.
-5. The customer signs in with the same number to follow the order and chat with the tailor.
-6. The customer pays the tailor directly, and the tailor marks the payment as received.
-7. After handover, the customer confirms receipt and can leave a review.
+4. The **customer** signs in with the same number to follow the order and chat about it.
+5. The customer pays in cash or by UPI, and the tailor marks the payment as received.
+6. After handover, the customer confirms receipt and can leave a review.
 
 An order moves through these statuses:
 
@@ -127,8 +126,8 @@ Order created → Fabric received → Stitching → Ready → Delivered → Comp
 
 ### Privacy and security
 
-- Browsing shows only a shop's area, district, city and pincode. The phone number appears on the customer's own order.
-  The full shop address is never shown to customers.
+- Nothing that identifies a tailor (name, area, phone, address or ID) is sent to customers, in orders or notifications.
+  Free text a tailor types, such as chat messages and review replies, is shown as written.
 - Chat blocks phone numbers, email addresses and mentions of other messaging apps.
 - Sign-in uses a phone OTP. Sessions are kept in httpOnly cookies, and refresh tokens change on every use.
 - State-changing requests from other websites are rejected.
