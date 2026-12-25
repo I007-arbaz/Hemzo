@@ -1,6 +1,12 @@
 // Mounts every API module under /api and turns a Web Request into a Response.
 import { env } from "./lib/env";
-import { errorResponse, forbidden, HttpError, type ApiRequest, type Handler } from "./lib/http";
+import {
+  errorResponse,
+  forbidden,
+  HttpError,
+  type ApiRequest,
+  type Handler,
+} from "./lib/http";
 import { parseCookies } from "./lib/session";
 import { Router, runChain } from "./lib/router";
 import { authenticate, requireRole } from "./lib/auth";
@@ -8,7 +14,6 @@ import { authRouter } from "./modules/auth";
 import { metaRouter } from "./modules/meta";
 import { measurementsRouter } from "./modules/measurements";
 import { tailorRouter } from "./modules/tailor";
-import { browseRouter } from "./modules/browse";
 import { ordersRouter } from "./modules/orders";
 import { paymentsRouter } from "./modules/payments";
 import { notificationsRouter } from "./modules/notifications";
@@ -21,18 +26,36 @@ const mounts: { prefix: string; middleware: Handler[]; router: Router }[] = [
   { prefix: "/health", middleware: [], router: health },
   { prefix: "/auth", middleware: [], router: authRouter },
   { prefix: "/meta", middleware: [], router: metaRouter },
-  { prefix: "/browse", middleware: [], router: browseRouter },
   { prefix: "/payments", middleware: [], router: paymentsRouter },
   { prefix: "/uploads", middleware: [], router: uploadsRouter }, // POST authenticates itself; GET is public
-  { prefix: "/measurements", middleware: [authenticate, requireRole("customer")], router: measurementsRouter },
-  { prefix: "/tailor", middleware: [authenticate, requireRole("tailor")], router: tailorRouter },
+  {
+    prefix: "/measurements",
+    middleware: [authenticate, requireRole("customer")],
+    router: measurementsRouter,
+  },
+  {
+    prefix: "/tailor",
+    middleware: [authenticate, requireRole("tailor")],
+    router: tailorRouter,
+  },
   { prefix: "/orders", middleware: [authenticate], router: ordersRouter },
-  { prefix: "/notifications", middleware: [authenticate], router: notificationsRouter },
-  { prefix: "/admin", middleware: [authenticate, requireRole("admin")], router: adminRouter },
+  {
+    prefix: "/notifications",
+    middleware: [authenticate],
+    router: notificationsRouter,
+  },
+  {
+    prefix: "/admin",
+    middleware: [authenticate, requireRole("admin")],
+    router: adminRouter,
+  },
 ];
 
-async function readBody(request: Request): Promise<{ body: unknown; file?: File }> {
-  if (request.method === "GET" || request.method === "HEAD") return { body: undefined };
+async function readBody(
+  request: Request,
+): Promise<{ body: unknown; file?: File }> {
+  if (request.method === "GET" || request.method === "HEAD")
+    return { body: undefined };
   const type = request.headers.get("content-type") ?? "";
   if (type.startsWith("multipart/form-data")) {
     const fd = await request.formData();
@@ -63,7 +86,8 @@ const trustedOrigins = new Set([new URL(env.webUrl).origin]);
 function checkOrigin(request: Request, url: URL, method: string) {
   if (SAFE_METHODS.has(method)) return;
   const origin = request.headers.get("origin");
-  if (origin && origin !== url.origin && !trustedOrigins.has(origin)) throw forbidden("Cross-site request blocked");
+  if (origin && origin !== url.origin && !trustedOrigins.has(origin))
+    throw forbidden("Cross-site request blocked");
 }
 
 function withHeaders(res: Response, extra: Headers) {
@@ -76,7 +100,10 @@ export async function handleApiRequest(request: Request): Promise<Response> {
   return withHeaders(await dispatch(request, responseHeaders), responseHeaders);
 }
 
-async function dispatch(request: Request, responseHeaders: Headers): Promise<Response> {
+async function dispatch(
+  request: Request,
+  responseHeaders: Headers,
+): Promise<Response> {
   try {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/api(?=\/|$)/, "") || "/";
@@ -102,7 +129,9 @@ async function dispatch(request: Request, responseHeaders: Headers): Promise<Res
       };
       const out = await runChain([...m.middleware, ...hit.handlers], req);
       if (out instanceof Response) return out;
-      return out === undefined ? new Response(null, { status: 204 }) : Response.json(out);
+      return out === undefined
+        ? new Response(null, { status: 204 })
+        : Response.json(out);
     }
     return Response.json({ error: "Not found" }, { status: 404 });
   } catch (e) {

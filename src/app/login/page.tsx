@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import type { User } from "@/lib/types";
 import { useApp } from "@/components/providers";
 import { Alert, Button, Card, Choice, Field, Input } from "@/components/ui";
+import measure from "../../../public/images/step-measure.jpg";
 
 export default function LoginPage() {
   const { t, signIn, lang } = useApp();
@@ -45,7 +47,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md py-8">
-      <Card className="p-7">
+      <Card className="rise overflow-hidden p-7">
+        <Image src={measure} alt="" preload placeholder="blur" sizes="448px" className="-mx-7 -mt-7 mb-6 h-36 w-[calc(100%+3.5rem)] max-w-none object-cover" />
         <h1 className="mb-6 font-display text-2xl font-semibold">{t("login")}</h1>
         {step === "phone" ? (
           <form onSubmit={requestOtp} className="space-y-4">

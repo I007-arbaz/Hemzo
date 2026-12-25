@@ -77,14 +77,12 @@ export function OrderView({
           <h1 className="mt-1 font-display text-3xl font-semibold">
             {garment}
           </h1>
-          <p className="text-ink-soft">
-            {role === "customer"
-              ? order.tailor.shopName
-              : `${t("customerName")}: ${order.customer.name ?? order.customer.firstName}`}
-            {order.tailor.area && role === "customer"
-              ? ` · ${order.tailor.area}`
-              : ""}
-          </p>
+          {role === "tailor" && (
+            <p className="text-ink-soft">
+              {t("customerName")}:{" "}
+              {order.customer.name ?? order.customer.firstName}
+            </p>
+          )}
         </div>
         <Badge tone={statusTone(order.status)} className="px-3 py-1 text-sm">
           {statusLabel(order.status, order.statusLabel)}
@@ -174,28 +172,10 @@ export function OrderView({
               </Badge>
             </div>
             {order.paymentReceived && (
-              <p className="mt-1 text-xs text-muted">{t("paidToTailor")}</p>
+              <p className="mt-1 text-xs text-muted">{t("paidOffline")}</p>
             )}
           </Card>
 
-          {role === "customer" && (
-            <Card>
-              <h2 className="mb-2 font-semibold">{t("contact")}</h2>
-              <div className="space-y-1 text-sm">
-                <p className="text-muted">
-                  {order.tailor.area}, {order.tailor.city}
-                </p>
-                {order.tailor.phone && (
-                  <a
-                    className="font-medium underline"
-                    href={`tel:${order.tailor.phone}`}
-                  >
-                    {order.tailor.phone}
-                  </a>
-                )}
-              </div>
-            </Card>
-          )}
           {role === "tailor" && order.customer.phone && (
             <Card>
               <h2 className="mb-1 font-semibold">{t("contact")}</h2>
@@ -393,8 +373,7 @@ function CustomerActions({
       )}
       {s === "ready" && (
         <p className="font-medium">
-          {statusLabel(order.status, order.statusLabel)} ·{" "}
-          {order.tailor.shopName}
+          {statusLabel(order.status, order.statusLabel)}
         </p>
       )}
       {s === "delivered" && (
@@ -448,7 +427,7 @@ function ReviewDisplay({ order }: { order: Order }) {
       {r.comment && <p className="mt-1">“{r.comment}”</p>}
       {r.tailorReply && (
         <p className="mt-2 border-l-2 border-marigold pl-2 text-ink-soft">
-          <b>{t("tailorReply")}:</b> {r.tailorReply}
+          <b>{t("reviewReply")}:</b> {r.tailorReply}
         </p>
       )}
     </div>
@@ -688,7 +667,7 @@ function TailorActions({ order, act, busy }: ActProps) {
           )}
           {order.review.tailorReply ? (
             <p className="mt-2 border-l-2 border-marigold pl-2">
-              <b>{t("tailorReply")}:</b> {order.review.tailorReply}
+              <b>{t("reviewReply")}:</b> {order.review.tailorReply}
             </p>
           ) : (
             <div className="mt-2 flex gap-2">

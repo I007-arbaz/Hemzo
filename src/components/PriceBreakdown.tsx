@@ -70,17 +70,18 @@ export function PriceBreakdown({
         </>
       )}
       <div className="my-1 border-t border-dashed border-line" />
-      <Row k={t("tailorPrice")} v={price.tailorTotalPaise} strong={!showFee} />
+      {/* Customers buy from Hemzo, so only the tailor sees what the tailor is paid */}
+      {!showFee && (
+        <Row k={t("tailorPrice")} v={price.tailorTotalPaise} strong />
+      )}
       {showFee && price.platformFeePaise !== undefined && (
         <>
-          <Row
-            k={`${t("platformFee")} (${meta?.rules.platformFeePercent ?? 10}%)`}
-            v={price.platformFeePaise}
-          />
+          {price.platformFeePaise > 0 && (
+            <Row k={t("platformFee")} v={price.platformFeePaise} />
+          )}
           {price.deliveryFeePaise > 0 && (
             <Row k={t("deliveryFee")} v={price.deliveryFeePaise} />
           )}
-          <div className="my-1 border-t border-line" />
           <Row k={t("payable")} v={price.totalPaise ?? 0} strong />
         </>
       )}

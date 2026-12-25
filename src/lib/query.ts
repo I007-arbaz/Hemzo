@@ -1,12 +1,16 @@
 "use client";
 
-import { QueryClient, useQuery, type UseQueryOptions } from "@tanstack/react-query";
+import {
+  QueryClient,
+  useQuery,
+  type UseQueryOptions,
+} from "@tanstack/react-query";
 import { api, ApiError, setUnauthorizedHandler } from "./api";
 
 /**
  * Query keys are the API path, optionally followed by a JSON body for POST lookups:
  *   ["/orders"]                     → GET /api/orders
- *   ["/browse/tailors", { ...q }]   → POST /api/browse/tailors with that body
+ *   ["/tailor/quote", { ...q }]     → POST /api/tailor/quote with that body
  * so invalidating ["/orders"] refreshes every query under that path.
  */
 type ApiKey = readonly [path: string, body?: unknown];
@@ -20,8 +24,8 @@ function makeQueryClient() {
           return api(path, body === undefined ? { signal } : { body, signal });
         },
         staleTime: 10_000,
-        // Don't hammer the API on 4xx (validation, auth, not found) — those won't fix themselves.
-        retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+        retry: (count, err) =>
+          !(err instanceof ApiError && err.status < 500) && count < 2,
       },
     },
   });
@@ -35,7 +39,10 @@ const PUBLIC_KEYS = new Set(["/meta", "/meta/locations"]);
 /** Forget the signed-in user and every private response (orders, chat, ...). AppShell then routes to /login. */
 export function resetSession(qc: QueryClient) {
   qc.cancelQueries();
-  qc.removeQueries({ predicate: (q) => q.queryKey[0] !== ME_KEY[0] && !PUBLIC_KEYS.has(q.queryKey[0] as string) });
+  qc.removeQueries({
+    predicate: (q) =>
+      q.queryKey[0] !== ME_KEY[0] && !PUBLIC_KEYS.has(q.queryKey[0] as string),
+  });
   qc.setQueryData(ME_KEY, { user: null });
 }
 
@@ -51,7 +58,8 @@ export function getQueryClient() {
     // in another tab). Anonymous visitors also land here when /auth/me 401s, and nothing needs doing.
     setUnauthorizedHandler(() => {
       const client = browserClient!;
-      if (client.getQueryData<{ user: unknown }>(ME_KEY)?.user) resetSession(client);
+      if (client.getQueryData<{ user: unknown }>(ME_KEY)?.user)
+        resetSession(client);
     });
   }
   return browserClient;
@@ -63,7 +71,10 @@ export function useApi<T, TSelected = T>(
   {
     body,
     ...options
-  }: { body?: unknown } & Omit<UseQueryOptions<T, ApiError, TSelected, readonly unknown[]>, "queryKey" | "queryFn"> = {},
+  }: { body?: unknown } & Omit<
+    UseQueryOptions<T, ApiError, TSelected, readonly unknown[]>,
+    "queryKey" | "queryFn"
+  > = {},
 ) {
   return useQuery<T, ApiError, TSelected, readonly unknown[]>({
     ...options,

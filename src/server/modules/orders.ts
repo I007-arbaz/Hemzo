@@ -14,7 +14,7 @@ import { imageUrl } from "../lib/imageUrl";
 import { notify } from "../lib/notify";
 import { checkMessage } from "../lib/chatFilter";
 import { phoneSchema } from "./auth";
-import { firstName, quoteFor, quoteInputSchema } from "./browse";
+import { firstName, quoteFor, quoteInputSchema } from "./quote";
 import { STATUS_LABEL, transition } from "./orderService";
 
 export const ordersRouter = new Router();
@@ -34,8 +34,8 @@ async function loadOrder(id: string, user: AuthUser) {
 }
 
 /**
- * Role-aware serializer. The tailor created the order with the customer in front of them, so each side sees the
- * other's phone number while the order is live. The full shop address is never sent to customers.
+ * Role-aware serializer. Customers deal with Hemzo, so nothing about the tailor who stitches the order is ever
+ * sent to them. The tailor sees the customer's phone number while the order is live.
  */
 async function serialize(o: Order, viewer: AuthUser) {
   const [
@@ -134,20 +134,20 @@ async function serialize(o: Order, viewer: AuthUser) {
     fabricLengthCm: o.fabricLengthCm,
     fabricShortFlag: o.fabricShortFlag,
     createdAt: o.createdAt,
-    tailor: tailor && {
-      id: o.tailorId,
-      shopName: tailor.p.shopName,
-      area: tailor.area,
-      pincode: tailor.pincode,
-      city: tailor.city,
-      ratingAvg: tailor.p.ratingAvg,
-      verified: tailor.p.verified,
-      ...(showContact || viewer.role === "admin"
-        ? { phone: tailor.phone }
-        : {}),
-      // Customers never get the full shop address, only area and city
-      ...(viewer.role === "customer" ? {} : { address: tailor.p.address }),
-    },
+    tailor:
+      viewer.role === "customer" || !tailor
+        ? undefined
+        : {
+            id: o.tailorId,
+            shopName: tailor.p.shopName,
+            area: tailor.area,
+            pincode: tailor.pincode,
+            city: tailor.city,
+            ratingAvg: tailor.p.ratingAvg,
+            verified: tailor.p.verified,
+            phone: tailor.phone,
+            address: tailor.p.address,
+          },
     customer: customer && {
       firstName: firstName(customer.name),
       ...(viewer.role === "customer" ? {} : { name: customer.name }),
@@ -163,7 +163,16 @@ async function serialize(o: Order, viewer: AuthUser) {
       note: h.note,
       at: h.createdAt,
     })),
-    review: review ?? null,
+    review: review
+      ? {
+          fit: review.fit,
+          quality: review.quality,
+          timeliness: review.timeliness,
+          overall: review.overall,
+          comment: review.comment,
+          tailorReply: review.tailorReply,
+        }
+      : null,
     dispute: dispute ?? null,
     alterations: children,
     payouts: payouts.map((p) => ({
@@ -344,7 +353,7 @@ ordersRouter.post(
     await notify(
       customer.id,
       "order_created",
-      { code: order!.code, shop: tp.shopName || "Your tailor" },
+      { code: order!.code },
       order!.id,
     );
     return { order: await serialize(order!, user) };
@@ -369,19 +378,14 @@ ordersRouter.get(
     const rows = await db
       .select({
         o: schema.orders,
-        shopName: schema.tailorProfiles.shopName,
         customerName: schema.users.name,
       })
       .from(schema.orders)
-      .innerJoin(
-        schema.tailorProfiles,
-        eq(schema.tailorProfiles.userId, schema.orders.tailorId),
-      )
       .innerJoin(schema.users, eq(schema.users.id, schema.orders.customerId))
       .where(and(...conds))
       .orderBy(desc(schema.orders.createdAt))
       .limit(200);
-    return rows.map(({ o, shopName, customerName }) => ({
+    return rows.map(({ o, customerName }) => ({
       id: o.id,
       code: o.code,
       kind: o.kind,
@@ -390,7 +394,7 @@ ordersRouter.get(
       statusLabel: STATUS_LABEL[o.status],
       totalPaise:
         user.role === "tailor" ? o.price.tailorTotalPaise : o.totalPaise,
-      shopName, // The tailor entered this customer, so they see the full name
+      // The tailor entered this customer, so they see the full name
       customerFirstName:
         user.role === "tailor"
           ? (customerName ?? "Customer")
@@ -446,7 +450,9 @@ ordersRouter.post(
       .object({ reason: z.string().max(300).optional() })
       .parse(b);
     return transition(o.id, "cancelled", u, {
-      note: reason ?? `Cancelled by ${u.role}`,
+      note:
+        reason ??
+        `Cancelled by ${u.role === "customer" ? "customer" : "Hemzo"}`,
       cancelledBy: u.role as "customer" | "tailor",
     });
   }),
@@ -507,9 +513,7 @@ ordersRouter.post(
 ordersRouter.post(
   "/:id/deliver",
   requireRole("tailor"),
-  act((o, u) =>
-    transition(o.id, "delivered", u, { note: "Handed over at the shop" }),
-  ),
+  act((o, u) => transition(o.id, "delivered", u, { note: "Handed over" })),
 );
 
 /** Customer paid the tailor directly (cash/UPI). Recorded only; no money moves through the platform. */
@@ -528,16 +532,14 @@ ordersRouter.post(
       .update(schema.orders)
       .set({ paidAt: new Date(), updatedAt: new Date() })
       .where(eq(schema.orders.id, o.id));
-    await db
-      .insert(schema.orderStatusHistory)
-      .values({
-        orderId: o.id,
-        fromStatus: o.status,
-        toStatus: o.status,
-        actorId: u.id,
-        actorRole: "tailor",
-        note: "Payment received",
-      });
+    await db.insert(schema.orderStatusHistory).values({
+      orderId: o.id,
+      fromStatus: o.status,
+      toStatus: o.status,
+      actorId: u.id,
+      actorRole: "tailor",
+      note: "Payment received",
+    });
   }),
 );
 
@@ -611,16 +613,14 @@ ordersRouter.post(
           "Sharing contact details or moving off the platform isn't allowed. Your fit guarantee and refunds only apply to in-app orders.",
       };
     const other = user.id === o.customerId ? o.tailorId : o.customerId;
-    await db
-      .insert(schema.notifications)
-      .values({
-        userId: other,
-        event: "chat",
-        channels: ["inapp"],
-        title: `Message on ${o.code}`,
-        body: body.slice(0, 120),
-        orderId: o.id,
-      });
+    await db.insert(schema.notifications).values({
+      userId: other,
+      event: "chat",
+      channels: ["inapp"],
+      title: `Message on ${o.code}`,
+      body: body.slice(0, 120),
+      orderId: o.id,
+    });
     return { blocked: false, id: m!.id };
   }),
 );
@@ -651,15 +651,13 @@ ordersRouter.post(
         .from(schema.reviews)
         .where(eq(schema.reviews.orderId, o.id));
       if (existing.length) throw conflict("Already reviewed");
-      await tx
-        .insert(schema.reviews)
-        .values({
-          orderId: o.id,
-          customerId: user.id,
-          tailorId: o.tailorId,
-          ...body,
-          overall,
-        });
+      await tx.insert(schema.reviews).values({
+        orderId: o.id,
+        customerId: user.id,
+        tailorId: o.tailorId,
+        ...body,
+        overall,
+      });
       const all = await tx
         .select({ overall: schema.reviews.overall })
         .from(schema.reviews)

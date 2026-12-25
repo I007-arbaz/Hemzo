@@ -116,7 +116,8 @@ export type Order = {
   fabricLengthCm: number | null;
   fabricShortFlag: boolean;
   createdAt: string;
-  tailor: {
+  /** Never sent to customers. */
+  tailor?: {
     id: string;
     shopName: string;
     area: string | null;
@@ -124,7 +125,6 @@ export type Order = {
     city: string | null;
     ratingAvg: number;
     verified: boolean;
-    /** Not sent to customers. */
     address?: string | null;
     phone?: string;
   };
@@ -180,31 +180,9 @@ export type OrderListItem = {
   status: OrderStatus;
   statusLabel: string;
   totalPaise: number;
-  shopName: string;
   customerFirstName: string;
   createdAt: string;
   respondBy: string | null;
   dueDate: string | null;
   paymentReceived: boolean;
-};
-
-export type TailorCard = {
-  id: string;
-  shopName: string;
-  about: string | null;
-  shopPhotoUrl: string | null;
-  portfolio: string[];
-  area: string | null;
-  district: string | null;
-  city: string | null;
-  pincode: string | null;
-  ratingAvg: number;
-  ratingCount: number;
-  completedOrders: number;
-  onTimeRate: number | null;
-  verified: boolean;
-  isNew: boolean;
-  accepting?: boolean;
-  garments?: string[];
-  priceFromPaise?: number | null;
 };

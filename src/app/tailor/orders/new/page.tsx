@@ -5,11 +5,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
+import type { MeasurementScan } from "@/lib/measurementNote";
 import { useApi } from "@/lib/query";
 import { rupees } from "@/lib/format";
 import type { Order, PriceBreakdown as PB } from "@/lib/types";
 import { BodyGuide } from "@/components/BodyGuide";
 import { ImageUpload } from "@/components/ImageUpload";
+import { MeasurementPhoto } from "@/components/MeasurementPhoto";
 import { PriceBreakdown } from "@/components/PriceBreakdown";
 import { useApp } from "@/components/providers";
 import {
@@ -54,6 +56,8 @@ export default function NewTailorOrder() {
   const [garmentCode, setGarment] = useState<string | null>(null);
   const [addons, setAddons] = useState<string[]>([]);
   const [values, setValues] = useState<Record<string, string>>({});
+  const [scan, setScan] = useState<MeasurementScan | null>(null);
+  const [unsure, setUnsure] = useState<string[]>([]);
   const [activeNo, setActiveNo] = useState<number | null>(null);
   const [fabricSource, setFabricSource] = useState<"customer" | "tailor">(
     "customer",
@@ -92,6 +96,37 @@ export default function NewTailorOrder() {
 
   const offered =
     pricing.data?.prices.filter((p) => p.active).map((p) => p.garment) ?? [];
+
+  /** Fill the form from a photo. A new photo replaces whatever the previous one filled in. */
+  function applyScan(r: MeasurementScan) {
+    // A number typed by hand is more reliable than one read from a photo
+    const typedPhone = cleanPhone !== scan?.phone ? cleanPhone : "";
+    const nextPhone = typedPhone || (r.phone ?? "");
+    // A different customer: don't keep any of the previous one's details
+    const newCustomer = cleanPhone !== "" && nextPhone !== cleanPhone;
+    if (nextPhone !== cleanPhone) setPhone(nextPhone);
+    const typedName = !newCustomer && name !== scan?.name ? name : "";
+    setName(typedName || (r.name ?? ""));
+    setValues((v) => ({
+      ...(newCustomer
+        ? {}
+        : Object.fromEntries(
+            Object.entries(v).filter(([k]) => !(k in (scan?.values ?? {}))),
+          )),
+      ...Object.fromEntries(
+        Object.entries(r.values).map(([k, x]) => [k, String(x)]),
+      ),
+    }));
+    if (r.garment && !garmentCode && offered.includes(r.garment))
+      setGarment(r.garment);
+    setUnsure(
+      r.uncertain.filter(
+        (k) => !(k === "phone" && typedPhone) && !(k === "name" && typedName),
+      ),
+    );
+    setScan(r);
+  }
+
   const garment = meta?.garments.find((g) => g.code === garmentCode);
   const fields = useMemo(
     () =>
@@ -182,6 +217,10 @@ export default function NewTailorOrder() {
 
   if (pricing.isPending) return <Spinner />;
   const activeField = fields.find((f) => f.no === activeNo);
+  const checkHint = (key: string) =>
+    unsure.includes(key) ? (
+      <span className="font-medium text-marigold-dark">{t("scanCheck")}</span>
+    ) : undefined;
 
   return (
     <>
@@ -200,23 +239,39 @@ export default function NewTailorOrder() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6">
+          <MeasurementPhoto
+            scan={scan}
+            garment={garmentCode}
+            onScan={applyScan}
+            missing={
+              garment
+                ? fields.filter((f) => !(f.key in (scan?.values ?? {})))
+                : null
+            }
+          />
           <Card className="space-y-4">
             <h2 className="font-semibold">{t("customerDetails")}</h2>
             <div className="grid gap-3 sm:grid-cols-2">
-              <Field label={t("customerPhone")}>
+              <Field label={t("customerPhone")} hint={checkHint("phone")}>
                 <Input
                   type="tel"
                   inputMode="numeric"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    setUnsure((u) => u.filter((k) => k !== "phone"));
+                  }}
                   placeholder="98765 43210"
                   maxLength={14}
                 />
               </Field>
-              <Field label={t("customerFullName")}>
+              <Field label={t("customerFullName")} hint={checkHint("name")}>
                 <Input
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setUnsure((u) => u.filter((k) => k !== "name"));
+                  }}
                   maxLength={80}
                 />
               </Field>
@@ -310,6 +365,7 @@ export default function NewTailorOrder() {
                     <Field
                       key={f.key}
                       error={fieldErr(f.key)}
+                      hint={checkHint(f.key)}
                       label={
                         <span className="flex items-center gap-2">
                           <span
@@ -332,9 +388,10 @@ export default function NewTailorOrder() {
                         value={values[f.key] ?? ""}
                         placeholder={`${f.min}–${f.max}`}
                         onFocus={() => setActiveNo(f.no)}
-                        onChange={(e) =>
-                          setValues((v) => ({ ...v, [f.key]: e.target.value }))
-                        }
+                        onChange={(e) => {
+                          setValues((v) => ({ ...v, [f.key]: e.target.value }));
+                          setUnsure((u) => u.filter((k) => k !== f.key));
+                        }}
                       />
                     </Field>
                   ))}
@@ -437,7 +494,7 @@ export default function NewTailorOrder() {
               onChange={setPaid}
               label={t("paymentReceivedNow")}
             />
-            <p className="text-xs text-muted">{t("paidToTailor")}</p>
+            <p className="text-xs text-muted">{t("paidOffline")}</p>
             {error && <Alert tone="error">{error}</Alert>}
             <Button
               className="w-full"

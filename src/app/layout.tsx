@@ -13,8 +13,8 @@ import { Splash } from "@/components/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Hemzo — tailors near you",
-  description: "Enter your measurements, compare nearby tailors, pay safely.",
+  title: "Hemzo — clothes made to your measurements",
+  description: "Hemzo takes your measurements and makes your clothes. Follow your order until it's ready.",
 };
 
 export default function RootLayout({
